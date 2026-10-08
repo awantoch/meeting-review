@@ -1,0 +1,4 @@
+interface:
+  display_name: "Meeting Review"
+  short_description: "Transcribe meetings, capture frames, and plan follow-ups"
+  default_prompt: "Use $meeting-review to turn this meeting recording into a timestamped transcript, relevant frame grabs, a summary, follow-ups, and a practical plan."

@@ -1,0 +1,8 @@
+.DS_Store
+.build/
+work/
+outputs/
+*.wav
+*.mp4
+*.mkv
+ggml-*.bin
