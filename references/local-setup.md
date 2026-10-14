@@ -1,6 +1,6 @@
 # Local setup and CLI use
 
-Use this reference for a first setup, migration to another Mac, OBS capture configuration, or the whisper.cpp invocation. Transcription uses maintained CLI tools without custom scripts. Homebrew owns those executable dependencies; the downloaded model is a separate data file reused by all meetings. The optional Dock launchers are separate native apps; they are not a transcription dependency.
+Use this reference for local transcription setup, migration to another Mac, or the whisper.cpp invocation. Transcription uses maintained CLI tools without custom scripts. Homebrew owns those executable dependencies; the downloaded model is a separate data file reused by all meetings. OBS capture configuration and Dock launchers live in the separate [obs-setup](https://github.com/awantoch/obs-setup) repository; use its [agent setup guide](https://github.com/awantoch/obs-setup/blob/main/docs/agent-setup.md) for recorder migration.
 
 ## One-time setup on each Mac
 
@@ -35,96 +35,9 @@ mv "$HOME/Library/Application Support/meeting-review/models/ggml-silero-v6.2.0.b
   "$HOME/Library/Application Support/meeting-review/models/ggml-silero-v6.2.0.bin"
 ```
 
-The installed `meeting-review` folder is the complete skill: instructions, metadata, and the optional meeting launcher app with its Swift source under `assets/obs-meetings/`. To use it on another Mac, copy this entire folder; no zip or separate launcher package is needed. It excludes transcription models, Homebrew packages, OBS exports, personal recordings, and credentials. Transfer OBS exports separately when available. To migrate fully offline, transfer the model separately and arrange the executable dependencies in advance. Installing Homebrew packages and downloading the model requires a network; completed local transcription does not upload the recording.
+The installed `meeting-review` folder contains the review instructions and metadata. Transfer the recognition and VAD models separately for offline migration, and arrange executable dependencies in advance. Installing Homebrew packages and downloading the models requires a network; completed local transcription does not upload the recording.
 
-## OBS meeting capture setup
-
-These settings document the working setup inspected on 2026-10-08, using OBS 32.2.2 on an Apple Silicon Mac. Apply them when the user explicitly requests recorder setup or migration. Install OBS at `/Applications/OBS.app` from [OBS](https://obsproject.com/download) if needed. The native macOS Screen Capture source supports system audio on macOS 13 and later; no additional audio-routing driver is required for this setup.
-
-### Profiles and scene collections
-
-Use both a profile and a scene collection named **Meeting Capture**. Profiles hold output settings; scene collections hold sources and audio routing. The meeting launcher selects both, so matching names matter.
-
-When migrating, use OBS's Profile export/import and Scene Collection export/import for Meeting Capture, rather than copying the entire OBS configuration directory. After import, select the destination Mac's display and microphone; set the output folder under that Mac's home directory. Display/device identifiers and absolute paths from the original Mac are not portable. If exports are unavailable, recreate the settings below. Grant OBS screen/system-audio and microphone permissions in macOS Privacy & Security.
-
-### Meeting sources and audio routing
-
-In the Meeting Capture scene collection:
-
-- Add a **macOS Screen Capture** source named **Screen + Meeting Audio**, capturing the chosen display and its audio. Fit it to the canvas, enable the cursor, and hide OBS from capture when that option is available.
-- Select the intended microphone in Settings → Audio; the existing setup uses the built-in microphone and the mixer source name **Your Microphone**. An explicit microphone source is also acceptable if it replaces, rather than duplicates, the global microphone capture.
-- Disable redundant desktop/microphone capture sources so the same signal is not recorded twice. Keep audio monitoring off unless intentionally needed. Confirm that playing meeting audio moves the system-source meter and speaking moves the microphone meter.
-- In Advanced Audio Properties, route the microphone to tracks **1 and 2 only**, and Screen + Meeting Audio to tracks **1 and 3 only**. Enable recording tracks **1, 2, and 3** in Settings → Output → Recording.
-
-Set these names in Settings → Output → Audio, with each enabled track at AAC 192 kbps:
-
-| OBS track | Configured name | Content | Expected FFmpeg audio selector |
-|---|---|---|---|
-| 1 | Full meeting - microphone and system audio | Both sources | `0:a:0` |
-| 2 | Your microphone | Microphone only | `0:a:1` |
-| 3 | System audio - other participants | System sound, potentially several participants | `0:a:2` |
-
-**File metadata:** tested Hybrid MP4 recordings preserve these descriptive names under `stream.tags.name`, while `handler_name` remains `OBS Audio Handler` and `title` can be absent. Include `name` in FFprobe queries; a query limited to `title` and `handler_name` misses the labels. The table is a known configuration convention, not a guarantee about every input. Inspect names, stream count, order, offsets, and short audio samples before extraction; fall back to verified indices if names are absent. Global stream indices count video too, whereas `0:a:N` selects only audio streams.
-
-### Recording settings
-
-Use Settings → Output in **Advanced** mode. The working meeting profile has:
-
-| Setting | Meeting Capture |
-|---|---|
-| Recording format | Hybrid MP4 |
-| Video encoder | Apple hardware H.264 / VideoToolbox |
-| Rate control and bitrate | CBR, 6000 kbps |
-| Keyframe interval / profile / B-frames | 2 seconds / High / enabled |
-| Frame rate / downscale filter | 30 fps / Lanczos |
-| Audio | 48 kHz stereo; three AAC tracks at 192 kbps each |
-| Output folder | `~/Movies/Meetings` (choose the actual home-relative folder in OBS) |
-| Filename formatting | `Meeting %CCYY-%MM-%DD %hh-%mm-%ss` |
-| Start / stop recording hotkeys | Control-Option-Command-R / Control-Option-Command-S |
-
-The original display uses a **3456 × 2234** canvas and **2560 × 1654** output. On another display, match its aspect ratio and choose an output resolution that retains readable slide/UI text; do not copy these dimensions blindly. These settings use roughly 3 GB per hour, with variation from container overhead and actual encoding.
-
-### Optional meeting Dock launcher
-
-The bundled app is `assets/obs-meetings/OBS Meetings.app`, with its icon inside the app and `Launcher.swift` alongside it. Copy it to the user Applications folder, then drag that installed copy into the Dock. Preserve any customized existing launcher before replacing it. For the default skill location:
-
-```bash
-mkdir -p "$HOME/Applications/OBS Launchers"
-ditto "$HOME/.codex/skills/meeting-review/assets/obs-meetings/OBS Meetings.app" \
-  "$HOME/Applications/OBS Launchers/OBS Meetings.app"
-```
-
-Adjust the source path if the skill lives elsewhere. Both the OBS profile and scene collection must be named **Meeting Capture**; copying the app does not create them. The skill includes only the meeting launcher.
-
-It is a small native Swift app that uses OBS launch parameters and its authenticated WebSocket API. In OBS Tools → WebSocket Server Settings, enable the server and authentication; this setup uses port **4455**. The app reads the current port and password from the destination Mac's local OBS WebSocket configuration and connects to `127.0.0.1`; no password is embedded in the app. A loopback client connection does not imply the OBS server itself binds only to loopback. Let OBS generate credentials locally rather than including them in a portable bundle.
-
-Clicking the launcher opens OBS if necessary, selects Meeting Capture's profile and scene collection, and starts recording. With OBS already open and idle, it switches to Meeting Capture and starts recording. Clicking it while Meeting Capture is already recording only brings OBS forward. If another mode is recording, the launcher asks the user to stop that recording before switching; it never stops or replaces a recording. It also refuses a mode switch during an active stream, replay buffer, or virtual camera. Stop through OBS or the configured Meeting Capture stop hotkey.
-
-**Bundled binary compatibility:** the bundled copy is arm64, built with an explicit macOS **13.0** deployment target; its Mach-O `LC_BUILD_VERSION` and Info.plist agree. It was compiled and signature-checked on the source Mac, but has not been runtime-tested on older macOS versions. The separately installed original launcher is unchanged. Intel Macs need a rebuild from the included source. Rebuilding also allows a destination Mac to produce its own locally signed app using Xcode Command Line Tools (`xcode-select --install` if missing):
-
-```bash
-meeting_app="$HOME/Applications/OBS Launchers/OBS Meetings.app"
-xcrun swiftc -parse-as-library -O -target "$(uname -m)-apple-macosx13.0" \
-  "$HOME/.codex/skills/meeting-review/assets/obs-meetings/Launcher.swift" \
-  -o "$meeting_app/Contents/MacOS/OBSModeLauncher"
-codesign --force --sign - "$meeting_app"
-codesign --verify --deep --strict "$meeting_app"
-xcrun vtool -show-build "$meeting_app/Contents/MacOS/OBSModeLauncher"
-```
-
-Copy the app before rebuilding; the commands reuse its Info.plist and icon. The bundled app uses an ad-hoc signature, not Apple notarization. If macOS blocks a transferred copy, use the system's Open Anyway option in Privacy & Security. Keep OBS authentication enabled and test the destination setup before relying on one-click capture.
-
-### Verify capture on the destination Mac
-
-Record a short sample containing speech into the microphone, recognizable computer audio, a readable screen, and a brief overlap. Inspect it with:
-
-```bash
-ffprobe -v error \
-  -show_entries stream=index,codec_type,codec_name,start_time:stream_tags=name,title,handler_name \
-  -of json "/path/to/test-recording.mp4"
-```
-
-Check each audio stream independently: track 1 should contain both sources, track 2 only the microphone, and track 3 only system audio. Confirm the descriptive `name` labels when present; generic handler labels are expected and do not identify content. Verify screen readability, audio/video alignment, and the selected recording folder. If installing the launcher, also test opening OBS from closed state, switching while idle, and preserving an already-running recording. Keep the original working configuration until the destination setup passes these checks.
+OBS profiles, scenes, source routing, encoding settings, launchers, and capture verification are maintained in [awantoch/obs-setup](https://github.com/awantoch/obs-setup). Follow that repository's agent setup guide on the recording Mac; no OBS installation or capture-repository clone is required merely to review an existing recording.
 
 ## Prepare audio without losing alignment
 
@@ -188,7 +101,3 @@ Adapt mapping for actual streams and timestamps. Do not save crops or contact sh
 - Official model files and sizes: https://github.com/ggml-org/whisper.cpp/blob/master/models/README.md
 - CLI options: https://github.com/ggml-org/whisper.cpp/tree/master/examples/cli
 - Built-in VAD and model downloads: https://github.com/ggml-org/whisper.cpp#voice-activity-detection-vad
-- OBS native macOS screen/system-audio capture: https://obsproject.com/kb/macos-screen-capture-source
-- OBS multitrack routing: https://obsproject.com/kb/multiple-audio-track-recording-guide
-- OBS Hybrid MP4: https://obsproject.com/kb/hybrid-mp4
-- OBS WebSocket control: https://github.com/obsproject/obs-websocket

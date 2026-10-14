@@ -14,7 +14,7 @@ git clone git@github.com:awantoch/meeting-review.git "$HOME/.codex/skills/meetin
 
 If that destination already exists, preserve local changes and update its existing checkout rather than cloning over it. Use the configured skills directory if it differs from `~/.codex/skills`.
 
-Follow [local-setup.md](references/local-setup.md) to install FFmpeg and whisper.cpp, download the recognition and VAD models, and configure OBS. Models and dependencies are installed separately; this repository contains the complete skill folder.
+Follow [local-setup.md](references/local-setup.md) to install FFmpeg and whisper.cpp, download the recognition and VAD models. Models and dependencies are installed separately; this repository contains the complete skill folder.
 
 In Codex, attach a recording or provide its local path and ask:
 
@@ -26,12 +26,11 @@ summarize decisions and follow-ups, and propose a practical plan.
 ## Included files
 
 - [SKILL.md](SKILL.md): meeting review instructions.
-- [references/local-setup.md](references/local-setup.md): local tools, models, OBS settings, and launcher setup.
+- [references/local-setup.md](references/local-setup.md): local transcription tools, models, and CLI use.
 - `agents/openai.yaml`: Codex skill metadata.
-- `assets/obs-meetings/`: optional OBS Meetings app, its icon, and Swift source.
 
-The OBS launcher selects the Meeting Capture profile and scene collection and starts recording, including when OBS is already open and idle. It preserves an active recording. Install the app under `~/Applications/OBS Launchers/` and drag the installed copy into the Dock; see the setup reference for prerequisites.
+## Optional recording setup
 
-The included app is built for Apple Silicon with a macOS 13 deployment target. Intel Macs can rebuild it from the included source using the documented commands. Older macOS versions have not been runtime-tested. The app reads OBS's authenticated WebSocket settings locally; credentials are not bundled.
+[awantoch/obs-setup](https://github.com/awantoch/obs-setup) separately maintains the OBS profiles, scene collections, recording settings, and Meetings/Camera Dock launchers. Follow its [agent setup guide](https://github.com/awantoch/obs-setup/blob/main/docs/agent-setup.md) to configure another Mac. Capture assets and setup details are kept there so they have one place to maintain.
 
-Recordings, transcripts, transcription models, OBS profile exports, and the camera launcher are not included.
+This review skill works with existing recordings independently of OBS or the capture repository. Recordings, transcripts, and transcription models are not committed here.
