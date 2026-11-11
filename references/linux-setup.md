@@ -2,6 +2,10 @@
 
 The review workflow uses the same FFmpeg extraction, full unquantized Whisper Large v3, Silero VAD, JSON/SRT outputs, and timestamp merging as macOS. It does not depend on Superwhisper, Hex, a Python transcription environment, or a hosted service. OBS capture settings and launchers belong in [obs-setup](https://github.com/awantoch/obs-setup), separate from this skill.
 
+## Capture handoff
+
+For requested Linux recorder setup or shortcut changes, use the companion [OBS Linux guide](https://github.com/awantoch/obs-setup/blob/main/linux/README.md). The configured workflow uses **OBS Meetings** or **Super+Shift+R** to start with OBS hidden in the tray, and **Super+Shift+S** to stop and finalize the file while leaving OBS running in the tray. Recordings save under `~/Videos/Meetings`. These are the user's chosen bindings; the stop binding replaces Google Maps with their permission. Check destination bindings before applying them elsewhere. Capture implementation stays in that repository; this skill processes completed recordings.
+
 ## Tools
 
 Discover `ffmpeg`, `ffprobe`, and `whisper-cli` on PATH. Prefer a maintained package when one is available for the machine's architecture and has the needed backend and VAD options. Verify the actual build rather than assuming an x86 package works on ARM64. Linux on Apple Silicon uses Vulkan or CPU, not macOS Metal/Core ML.
@@ -73,3 +77,7 @@ Choose the actual language. Create output directories first. Use independent out
 The initial 2026-11-11 test on an M1 Pro with 32 GB RAM, Arch Linux ARM/Omarchy, Aurora Vulkan driver, and whisper.cpp `d2c6f05` loaded Large v3 on Vulkan and transcribed a continuous three-minute public-domain LibriVox sample in 58.6 seconds with VAD and word-sized JSON/SRT output. This is one-machine evidence, not a performance guarantee for other drivers or long meetings. Use [upstream whisper.cpp](https://github.com/ggml-org/whisper.cpp) for maintained build and CLI details.
 
 A sparse 65-minute fixture retained speech starts near 00:00, 31:00, and 64:00, confirming that the CLI accepts a long input timeline. One word end stretched across a long silent gap; it is a known timing limitation, not evidence of speech throughout that interval. This test does not establish an hour of continuous ASR accuracy or OBS recorder endurance.
+
+A subsequent 34.53-second OBS sample passed full-file decoding, native-resolution frame extraction, separate-track transcription, and report generation. The microphone job took 12.34 seconds and the silent system job 1.27 seconds. The system track was exact digital silence and produced no transcript; the full mix matched the microphone. That verifies microphone/video capture, not a two-sided call, and does not establish that desktop capture is broken when no desktop sound was expected. Microphone audio can contain multiple nearby speakers; **Me** labels the source rather than proving the user's identity.
+
+In that sample, primary ASR expanded spoken numeric shorthand into currency amounts; an unfiltered check retained the shorthand. Keep uncertain amounts as spoken and flag ambiguity instead of asserting an inferred listing price, budget, or commitment. Preserve raw ASR output alongside any reviewed wording.
